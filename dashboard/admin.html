@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralGuard AI - Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">🌿 <span data-i18n="app_name">RuralGuard AI</span> - <span data-i18n="admin">Admin</span></a>
+            <div class="d-flex align-items-center">
+                <button class="btn btn-outline-light btn-sm me-2" id="languageToggle">தமிழ்</button>
+                <span class="text-white me-3" id="userName"></span>
+                <button class="btn btn-outline-light btn-sm" onclick="api.logout()" data-i18n="logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-md-2">
+                <div class="list-group">
+                    <a href="#" class="list-group-item list-group-item-action active" onclick="showSection('analytics')">
+                        <span data-i18n="analytics">Analytics</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" onclick="showSection('alerts')">
+                        <span data-i18n="alerts">Alerts</span>
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action" onclick="showSection('users')">
+                        <span data-i18n="users">Users</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-md-10">
+                <!-- Analytics Section -->
+                <div id="analyticsSection">
+                    <h3 data-i18n="analytics">Analytics Dashboard</h3>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 data-i18n="total_alerts">Total Alerts</h5>
+                                    <h2 id="totalAlertsCount">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 data-i18n="animal_distribution">Animal Distribution</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="animalDistChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 data-i18n="alerts_by_severity">Alerts by Severity</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="severityChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 data-i18n="alerts_by_day">Alerts by Day</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="alertsByDayChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 data-i18n="alerts_by_hour">Alerts by Hour</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="alertsByHourChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 data-i18n="intrusion_trend">Intrusion Trend</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="trendChart" height="100"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <button class="btn btn-success" onclick="exportCSV()" data-i18n="export_csv">Export CSV</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerts Section -->
+                <div id="alertsSection" class="d-none">
+                    <h3 data-i18n="alerts">Alerts Management</h3>
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th data-i18n="timestamp">Timestamp</th>
+                                            <th data-i18n="animal_detected">Animal</th>
+                                            <th data-i18n="severity">Severity</th>
+                                            <th data-i18n="location">Location</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminAlertsTable">
+                                        <tr><td colspan="5" class="text-center" data-i18n="loading">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Section -->
+                <div id="usersSection" class="d-none">
+                    <h3 data-i18n="users">User Management</h3>
+                    <div class="card mt-4">
+                        <div class="card-body">
+                            <button class="btn btn-primary mb-3" data-i18n="add_user">Add User</button>
+                            <p class="text-muted">User management interface would be here</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script>
+        if (!api.isAuthenticated()) {
+            window.location.href = 'login.html';
+        }
+
+        const user = api.getUser();
+        if (user.role !== 'admin') {
+            alert('Admin access required');
+            window.location.href = 'login.html';
+        }
+
+        document.getElementById('userName').textContent = user.full_name || user.username;
+
+        document.getElementById('languageToggle').addEventListener('click', () => {
+            i18n.toggleLanguage();
+        });
+
+        function showSection(section) {
+            document.getElementById('analyticsSection').classList.add('d-none');
+            document.getElementById('alertsSection').classList.add('d-none');
+            document.getElementById('usersSection').classList.add('d-none');
+            
+            document.getElementById(section + 'Section').classList.remove('d-none');
+            
+            document.querySelectorAll('.list-group-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.list-group-item').classList.add('active');
+        }
+
+        async function loadAdminAlerts() {
+            try {
+                const data = await api.getAlerts(100);
+                const tbody = document.getElementById('adminAlertsTable');
+                tbody.innerHTML = '';
+                
+                data.alerts.forEach(alert => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${alert.id}</td>
+                        <td>${new Date(alert.timestamp).toLocaleString()}</td>
+                        <td>${alert.animal_type}</td>
+                        <td><span class="badge bg-${alert.severity === 'HIGH' ? 'danger' : 'warning'}">${alert.severity}</span></td>
+                        <td>${alert.location}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Failed to load alerts:', error);
+            }
+        }
+
+        async function exportCSV() {
+            try {
+                const data = await api.exportCSV();
+                const blob = new Blob([data.csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ruralguard_alerts.csv';
+                a.click();
+            } catch (error) {
+                console.error('Failed to export CSV:', error);
+                alert('Failed to export CSV');
+            }
+        }
+
+        // Load analytics on page load
+        chartsManager.loadAnalytics();
+        loadAdminAlerts();
+    </script>
+</body>
+</html>

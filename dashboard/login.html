@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralGuard AI - Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-md-5">
+                <div class="card shadow-lg">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-4">
+                            <h2 class="fw-bold text-success">🌿 <span data-i18n="app_name">RuralGuard AI</span></h2>
+                            <p class="text-muted" data-i18n="tagline">Wildlife Intrusion Detection System</p>
+                        </div>
+
+                        <form id="loginForm">
+                            <div class="mb-3">
+                                <label class="form-label" data-i18n="username">Username</label>
+                                <input type="text" class="form-control" id="username" required 
+                                       data-i18n-placeholder="username">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" data-i18n="password">Password</label>
+                                <input type="password" class="form-control" id="password" required
+                                       data-i18n-placeholder="password">
+                            </div>
+                            <div class="d-grid mb-3">
+                                <button type="submit" class="btn btn-success btn-lg" data-i18n="login">Login</button>
+                            </div>
+                        </form>
+
+                        <div class="text-center">
+                            <button class="btn btn-outline-secondary btn-sm" id="languageToggle">தமிழ்</button>
+                        </div>
+
+                        <div class="alert alert-danger mt-3 d-none" id="errorAlert"></div>
+
+                        <div class="mt-4 p-3 bg-light rounded">
+                            <small class="text-muted">
+                                <strong>Demo Credentials:</strong><br>
+                                Farmer: farmer1 / farmer123<br>
+                                Admin: admin / admin123<br>
+                                Officer: officer1 / officer123
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        document.getElementById('languageToggle').addEventListener('click', () => {
+            i18n.toggleLanguage();
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorAlert = document.getElementById('errorAlert');
+            
+            try {
+                const data = await api.login(username, password);
+                
+                // Redirect based on role
+                const role = data.user.role;
+                if (role === 'farmer') {
+                    window.location.href = 'farmer.html';
+                } else if (role === 'admin') {
+                    window.location.href = 'admin.html';
+                } else if (role === 'officer') {
+                    window.location.href = 'officer.html';
+                }
+            } catch (error) {
+                errorAlert.textContent = 'Invalid username or password';
+                errorAlert.classList.remove('d-none');
+            }
+        });
+    </script>
+</body>
+</html>

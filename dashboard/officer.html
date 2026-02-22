@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralGuard AI - Forest Officer Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-info">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">🌿 <span data-i18n="app_name">RuralGuard AI</span> - <span data-i18n="officer">Officer</span></a>
+            <div class="d-flex align-items-center">
+                <button class="btn btn-outline-light btn-sm me-2" id="languageToggle">தமிழ்</button>
+                <span class="text-white me-3" id="userName"></span>
+                <button class="btn btn-outline-light btn-sm" onclick="api.logout()" data-i18n="logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <h3 data-i18n="officer_dashboard">Forest Officer Dashboard</h3>
+        <p class="text-muted">High severity wildlife alerts only</p>
+        
+        <!-- Stats Cards -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card bg-danger text-white">
+                    <div class="card-body">
+                        <h5 data-i18n="high">High Severity Alerts</h5>
+                        <h2 id="highSeverityCount">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h5>Alerts Today</h5>
+                        <h2 id="todayCount">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h5>Active Locations</h5>
+                        <h2 id="locationCount">1</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- High Severity Alerts -->
+        <div class="card mt-4">
+            <div class="card-header bg-danger text-white">
+                <h5>🚨 <span data-i18n="high">High Severity</span> <span data-i18n="alerts">Alerts</span></h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th data-i18n="timestamp">Timestamp</th>
+                                <th data-i18n="animal_detected">Animal</th>
+                                <th data-i18n="confidence">Confidence</th>
+                                <th data-i18n="location">Location</th>
+                                <th data-i18n="evidence">Evidence</th>
+                                <th data-i18n="actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center" data-i18n="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        if (!api.isAuthenticated()) {
+            window.location.href = 'login.html';
+        }
+
+        const user = api.getUser();
+        document.getElementById('userName').textContent = user.full_name || user.username;
+
+        document.getElementById('languageToggle').addEventListener('click', () => {
+            i18n.toggleLanguage();
+        });
+
+        async function loadHighSeverityAlerts() {
+            try {
+                const data = await api.getAlerts(100, 'HIGH');
+                const alerts = data.alerts;
+                
+                document.getElementById('highSeverityCount').textContent = alerts.length;
+                
+                const today = new Date().toISOString().split('T')[0];
+                const todayAlerts = alerts.filter(a => a.timestamp.startsWith(today));
+                document.getElementById('todayCount').textContent = todayAlerts.length;
+                
+                const tbody = document.getElementById('alertsTableBody');
+                tbody.innerHTML = '';
+                
+                if (alerts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">No high severity alerts</td></tr>';
+                    return;
+                }
+                
+                alerts.forEach(alert => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${new Date(alert.timestamp).toLocaleString()}</td>
+                        <td><strong>${alert.animal_type}</strong></td>
+                        <td>${(alert.confidence * 100).toFixed(1)}%</td>
+                        <td>${alert.location}</td>
+                        <td><button class="btn btn-sm btn-info" onclick="viewEvidence('${alert.evidence_image_path}')">View</button></td>
+                        <td><button class="btn btn-sm btn-success">Respond</button></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Failed to load alerts:', error);
+            }
+        }
+
+        function viewEvidence(path) {
+            alert('Evidence: ' + path);
+        }
+
+        loadHighSeverityAlerts();
+        setInterval(loadHighSeverityAlerts, 15000);
+    </script>
+</body>
+</html>

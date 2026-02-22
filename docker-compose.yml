@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend_api
+      dockerfile: ../Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend_api:/app
+      - ./ruralguard.db:/app/ruralguard.db
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python main.py
+    networks:
+      - ruralguard-network
+
+  dashboard:
+    image: python:3.9-slim
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dashboard:/app
+    working_dir: /app
+    command: python -m http.server 8080
+    networks:
+      - ruralguard-network
+
+  edge:
+    build:
+      context: ./edge
+      dockerfile: ../Dockerfile.edge
+    volumes:
+      - ./edge:/app
+      - ./evidence:/app/evidence
+    environment:
+      - PYTHONUNBUFFERED=1
+      - BACKEND_URL=http://backend:8000
+    depends_on:
+      - backend
+    networks:
+      - ruralguard-network
+    # Uncomment to run edge service automatically
+    # command: python edge_inference.py --mode webcam
+
+networks:
+  ruralguard-network:
+    driver: bridge

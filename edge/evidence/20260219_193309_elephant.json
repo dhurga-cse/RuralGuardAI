@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-02-19T19:33:09.798991",
+  "animal_type": "elephant",
+  "confidence": 0.8093507885932922,
+  "severity": "HIGH",
+  "bbox": [
+    0.845123291015625,
+    65.41055297851562,
+    418.9972229003906,
+    480.0
+  ],
+  "location": "Farm Boundary Camera 1",
+  "triggered_actions": [
+    "siren",
+    "voice",
+    "light",
+    "notification"
+  ],
+  "language_used": "english"
+}

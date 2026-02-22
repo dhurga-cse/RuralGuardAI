@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-02-19T21:53:33.966234",
+  "animal_type": "zebra",
+  "confidence": 0.6950119733810425,
+  "severity": "MEDIUM",
+  "bbox": [
+    378.215087890625,
+    10.9111328125,
+    639.4215087890625,
+    480.0
+  ],
+  "location": "Farm Boundary Camera 1",
+  "triggered_actions": [
+    "siren",
+    "voice",
+    "light",
+    "notification"
+  ],
+  "language_used": "english"
+}

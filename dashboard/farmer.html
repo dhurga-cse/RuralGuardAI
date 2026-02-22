@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralGuard AI - Farmer Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">🌿 <span data-i18n="app_name">RuralGuard AI</span></a>
+            <div class="d-flex align-items-center">
+                <button class="btn btn-outline-light btn-sm me-2" id="languageToggle">தமிழ்</button>
+                <span class="text-white me-3" id="userName"></span>
+                <button class="btn btn-outline-light btn-sm" onclick="api.logout()" data-i18n="logout">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <h3 data-i18n="farmer_dashboard">Farmer Dashboard</h3>
+        
+        <!-- Stats Cards -->
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h5 data-i18n="total_alerts">Total Alerts</h5>
+                        <h2 id="totalAlerts">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h5 data-i18n="alerts_today">Alerts Today</h5>
+                        <h2 id="alertsToday">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h5 data-i18n="camera_status">Camera Status</h5>
+                        <h2><span data-i18n="online">Online</span> ✅</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-danger text-white">
+                    <div class="card-body">
+                        <h5 data-i18n="high">High Severity</h5>
+                        <h2 id="highSeverity">0</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Alert Banner -->
+        <div id="liveAlertBanner" class="alert alert-danger alert-dismissible fade show mt-4 d-none" role="alert">
+            <h4 class="alert-heading">🚨 <span data-i18n="animal_detected">Animal Detected</span>!</h4>
+            <p id="liveAlertText"></p>
+            <button type="button" class="btn btn-sm btn-light" data-i18n="stop_siren">Stop Siren</button>
+        </div>
+
+        <!-- Recent Alerts Table -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 data-i18n="recent_alerts">Recent Alerts</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th data-i18n="timestamp">Timestamp</th>
+                                <th data-i18n="animal_detected">Animal</th>
+                                <th data-i18n="confidence">Confidence</th>
+                                <th data-i18n="severity">Severity</th>
+                                <th data-i18n="location">Location</th>
+                                <th data-i18n="actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center" data-i18n="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        // Check authentication
+        if (!api.isAuthenticated()) {
+            window.location.href = 'login.html';
+        }
+
+        const user = api.getUser();
+        document.getElementById('userName').textContent = user.full_name || user.username;
+
+        document.getElementById('languageToggle').addEventListener('click', () => {
+            i18n.toggleLanguage();
+        });
+
+        async function loadAlerts() {
+            try {
+                const data = await api.getAlerts(50);
+                const alerts = data.alerts;
+                
+                // Update stats
+                document.getElementById('totalAlerts').textContent = alerts.length;
+                
+                const today = new Date().toISOString().split('T')[0];
+                const todayAlerts = alerts.filter(a => a.timestamp.startsWith(today));
+                document.getElementById('alertsToday').textContent = todayAlerts.length;
+                
+                const highSeverity = alerts.filter(a => a.severity === 'HIGH');
+                document.getElementById('highSeverity').textContent = highSeverity.length;
+                
+                // Populate table
+                const tbody = document.getElementById('alertsTableBody');
+                tbody.innerHTML = '';
+                
+                if (alerts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center" data-i18n="no_alerts">No alerts yet</td></tr>';
+                    i18n.updateUI();
+                    return;
+                }
+                
+                alerts.slice(0, 20).forEach(alert => {
+                    const row = document.createElement('tr');
+                    const severityClass = alert.severity === 'HIGH' ? 'danger' : 
+                                         alert.severity === 'MEDIUM' ? 'warning' : 'info';
+                    
+                    row.innerHTML = `
+                        <td>${new Date(alert.timestamp).toLocaleString()}</td>
+                        <td>${alert.animal_type}</td>
+                        <td>${(alert.confidence * 100).toFixed(1)}%</td>
+                        <td><span class="badge bg-${severityClass}">${alert.severity}</span></td>
+                        <td>${alert.location}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="viewEvidence(${alert.id})">View</button></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+            } catch (error) {
+                console.error('Failed to load alerts:', error);
+            }
+        }
+
+        function viewEvidence(alertId) {
+            alert('Evidence viewer - Alert ID: ' + alertId);
+        }
+
+        // Load alerts on page load
+        loadAlerts();
+
+        // Refresh every 10 seconds
+        setInterval(loadAlerts, 10000);
+    </script>
+</body>
+</html>
